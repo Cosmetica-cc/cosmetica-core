@@ -16,18 +16,19 @@
 
 package cc.cosmetica.core.util;
 
+import cc.cosmetica.core.api.texture.CosmeticaTexture;
 import cc.cosmetica.core.impl.Logging;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class LifetimeResources {
     private static final List<ExecutorService> EXECUTORS = new ArrayList<>();
     private static final List<Runnable> SHUTDOWN_HOOKS = new ArrayList<>();
+    /* 26.4+ */
+    private static final Set<CosmeticaTexture> TICKING_TEXTURES = new HashSet<>();
 
     public static <T extends ExecutorService> T registerExecutor(T service) {
         EXECUTORS.add(service);
@@ -65,9 +66,25 @@ public class LifetimeResources {
         return registerExecutor(service);
     }
 
+    public static void addTickingTexture(CosmeticaTexture texture) {
+        TICKING_TEXTURES.add(texture);
+    }
+
+    public static void removeTickingTexture(CosmeticaTexture texture) {
+        TICKING_TEXTURES.remove(texture);
+    }
+
     public static void addShutdownHook(@NotNull Runnable runnable) {
         Objects.requireNonNull(runnable);
         SHUTDOWN_HOOKS.add(runnable);
+    }
+
+    /* Internal Util */
+
+    public static void tickTextures() {
+        for (CosmeticaTexture texture : TICKING_TEXTURES) {
+            texture.doTick();
+        }
     }
 
     public static void shutdown() {

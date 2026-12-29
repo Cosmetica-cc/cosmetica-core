@@ -20,10 +20,12 @@ import cc.cosmetica.core.CosmeticaCoreExpectPlatform;
 import cc.cosmetica.core.api.CachedImage;
 import cc.cosmetica.core.api.CosmeticaModel;
 import cc.cosmetica.core.api.texture.CosmeticaTexture;
+import cc.cosmetica.core.api.texture.CosmeticaTextureProvider;
 import cc.cosmetica.core.render.model.BlockModel;
 import com.google.gson.JsonElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StrictJsonParser;
 import net.minecraft.util.Util;
@@ -247,7 +249,7 @@ public class BlockModelManager {
 			// create texture
 			final int frameCount = textureBuilder.getFrames();
 
-			AbstractTexture texture = textureBuilder
+			CosmeticaTexture texture = textureBuilder
 					.cached(cacheFile)
 					.onLoad(nativeImage -> {
 						// don't store a reference to the CachedImage or it will prevent GC
@@ -261,6 +263,7 @@ public class BlockModelManager {
 						}
 					})
 					.build();
+			TextureProvider<?,?> provider = new CosmeticaTextureProvider(texture);
 
 			// store in cache (do now!)
 			IMAGE_CACHE.cacheWeakly(id, image);
@@ -270,7 +273,7 @@ public class BlockModelManager {
 			// note: can just use Minecraft.getInstance().execute for this behaviour
 			Minecraft.getInstance().execute(() -> {
 				Logging.getInstance().debug(LoggingCategory.ASSETS, "Registering texture for cosmetic {} at {}", id, textureLocation);
-				Minecraft.getInstance().getTextureManager().register(textureLocation, texture);
+				Minecraft.getInstance().getTextureManager().registerProvider(textureLocation, provider);
 			});
 		}
 

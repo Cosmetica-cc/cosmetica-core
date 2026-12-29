@@ -26,9 +26,11 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.TickableTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -57,7 +59,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
-public class CosmeticaTexture extends AbstractTexture {
+public class CosmeticaTexture implements TextureHandle {
     private CosmeticaTexture(File file, String url, Identifier loadingTexture, @Nullable Identifier errorTexture,
                                     int frames, int ticksPerFrame, Consumer<NativeImage> onFirstUpload, int heightDivider)
             throws IllegalArgumentException {
@@ -98,6 +100,25 @@ public class CosmeticaTexture extends AbstractTexture {
     private NativeImage image;
     private NativeImage[] imageFrames;
 
+    /* 26.4 and above */
+    private GpuTexture texture;
+    private GpuSampler sampler;
+    private GpuTextureView textureView;
+
+    // FIXME these are not guaranteed to not be null
+    // Better to just immediately load like TextureResources::from2d? Or better: is there a proper way of delaying until load in vanilla
+    // They shouldn't be, provided load is called on render (or such that it resolves before render pass)
+
+    @Override
+    public GpuTextureView textureView() {
+        return this.textureView;
+    }
+
+    @Override
+    public GpuSampler sampler() {
+        return this.sampler;
+    }
+
     private void load() {
         ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
         try {
@@ -107,7 +128,8 @@ public class CosmeticaTexture extends AbstractTexture {
         }
     }
 
-    private void load(ResourceManager resourceManager) throws IOException {
+    // TODO 26.4+: Should we outsource loading to new 'IntermediaryResources' stage?
+    void load(ResourceManager resourceManager) throws IOException {
         // don't duplicate download requests, silly
         if (this.future != null)
             return;
@@ -315,6 +337,7 @@ public class CosmeticaTexture extends AbstractTexture {
             CommandEncoder gpuCommands = gpuDevice.createCommandEncoder();
 
             // Maybe investigate GPU method in future
+            // NB 26.4 cubemap implementation seems to do something like this
 //            gpuCommands.copyTextureToTexture(
 //                    this.imageGPU, // source
 //                    this.texture, // destination
@@ -335,6 +358,7 @@ public class CosmeticaTexture extends AbstractTexture {
         }
     }
 
+    public /* 26.4+ */
     void doTick() {
         if (this.currentFrames > 1 && this.autoFrameInc >= 1 && this.image != null && !this.image.isClosed()) {
             this.tick = (this.tick + 1) % this.currentTicksPerFrame;
@@ -360,7 +384,6 @@ public class CosmeticaTexture extends AbstractTexture {
         this.upload(false);
     }
 
-    @Override
     public void close() {
         //Debug.info("Closing image on thread {} due to dispose. Are we allowed? {}", Thread.currentThread(), RenderSystem.isOnRenderThreadOrInit());
         Logging.getInstance().debug(LoggingCategory.ASSETS, "Closing image {}", this.url);
@@ -591,16 +614,17 @@ public class CosmeticaTexture extends AbstractTexture {
      * Exists so we can use all the utilities that CosmeticaHttpTexture adds to HttpTexture for static textures, without
      * adding the unnecessary overhead of ticking every static texture (which will be most textures).
      */
-    private static class Animated extends CosmeticaTexture implements TickableTexture {
+    private static class Animated extends CosmeticaTexture {
         private Animated(File file, String url, Identifier loadingTexture, @Nullable Identifier errorTexture,
                          int frames, int ticksPerFrame, Consumer<NativeImage> onLoad, int tilesheetAnimInc, int heightDivider) throws IllegalArgumentException {
             super(file, url, loadingTexture, errorTexture, frames, ticksPerFrame, onLoad, heightDivider);
             this.tilesheetIncrement = tilesheetAnimInc;
+            LifetimeResources.addTickingTexture(this);
         }
 
         @Override
-        public void tick() {
-            this.doTick();
+        public void close() {
+            LifetimeResources.removeTickingTexture(this);
         }
     }
 
