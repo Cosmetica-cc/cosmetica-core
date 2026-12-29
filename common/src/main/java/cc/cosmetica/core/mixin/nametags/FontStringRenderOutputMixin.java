@@ -82,7 +82,7 @@ public abstract class FontStringRenderOutputMixin {
 			BakedGlyph glyph = new BakedSheetGlyph(
                     () -> advance,
 					GlyphRenderTypes.createForColorTexture(icon.location),
-					Minecraft.getInstance().getTextureManager().getTexture(icon.location).getTextureView(),
+					Minecraft.getInstance().getTextureManager().getTexture(icon.location).textureView(),
 					// u0 u1 v0 v1
 					0, 1, 0, 1,
 					// left right up down. See RawGlyph

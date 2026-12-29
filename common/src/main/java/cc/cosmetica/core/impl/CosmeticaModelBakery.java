@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.resources.model.cuboid.CuboidFace;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
@@ -61,7 +62,7 @@ public final class CosmeticaModelBakery {
 	 */
 	public static List<BakedQuad> bakeModel(Identifier location, BlockModel model) {
 		Logging.getInstance().debug(LoggingCategory.ASSETS, "Computing Baked Model: {}", location);
-		AbstractTexture modelTexture = Minecraft.getInstance().getTextureManager().getTexture(location);
+		TextureHandle modelTexture = Minecraft.getInstance().getTextureManager().getTexture(location);
 
 		if (modelTexture instanceof CosmeticaTexture) {
 			CosmeticaTexture texture = (CosmeticaTexture) modelTexture;
