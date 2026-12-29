@@ -23,7 +23,7 @@
     "nametags.EntityRendererMixin",
     "nametags.FeatureSubmitsAccessor",
     "nametags.FontStringRenderOutputMixin",
-    "nametags.InventoryScreenMixin",
+    "nametags.EntityPortraitWidgetMixin",
     "nametags.LivingEntityRendererMixin",
     "nametags.NameTagFeatureRendererMixin",
     "nametags.NameTagSubmitMixin",

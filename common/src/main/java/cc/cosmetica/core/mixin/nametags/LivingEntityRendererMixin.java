@@ -21,15 +21,13 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Third-person nametag.
- * Goes along with {@link InventoryScreenMixin} which disables the third person nametag in the inventory screen.
+ * Goes along with {@link EntityPortraitWidgetMixin} which disables the third person nametag in the inventory screen.
  */
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {

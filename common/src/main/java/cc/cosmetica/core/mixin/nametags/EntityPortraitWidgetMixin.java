@@ -18,17 +18,15 @@ package cc.cosmetica.core.mixin.nametags;
 
 import cc.cosmetica.core.impl.NametagRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityPortraitWidget.class)
-public class InventoryScreenMixin {
+public class EntityPortraitWidgetMixin {
 	@Inject(at = @At("HEAD"), method = "extractEntityInInventoryFollowsMouse(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIFFFLnet/minecraft/client/renderer/entity/state/EntityRenderState;)V")
 	private static void disableOwnNametagTemporarilyIfShown(
 			final GuiGraphicsExtractor graphics,
