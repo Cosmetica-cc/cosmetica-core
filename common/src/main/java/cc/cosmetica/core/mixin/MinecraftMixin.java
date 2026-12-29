@@ -19,6 +19,7 @@ package cc.cosmetica.core.mixin;
 import cc.cosmetica.core.CosmeticaCore;
 import cc.cosmetica.core.impl.BlockModelManager;
 import cc.cosmetica.core.impl.MasterCosmeticManager;
+import cc.cosmetica.core.util.LifetimeResources;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,6 +39,8 @@ public class MinecraftMixin {
 		if ((MasterCosmeticManager.tickCount & 16383) == 0) { // about every 13.6 minutes
 			BlockModelManager.IMAGE_CACHE_MANAGER.saveAsync();
 		}
+
+		LifetimeResources.tickTextures();
 	}
 
 	@Inject(method="close", at = @At(value="INVOKE", target="Lnet/minecraft/server/packs/resources/ReloadableResourceManager;close()V", shift=At.Shift.AFTER))
