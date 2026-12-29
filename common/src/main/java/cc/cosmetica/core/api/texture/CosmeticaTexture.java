@@ -347,7 +347,12 @@ public class CosmeticaTexture implements TextureHandle {
 //                    0, this.frameHeight * this.frame,
 //                    imageGPU.getWidth(0), this.frameHeight);
 
-            gpuCommands.writeToTexture(this.texture, this.imageFrames[this.frame]);
+            gpuCommands.writeToTexture(
+                    this.texture,
+                    this.imageFrames[this.frame].getPixelBytes(),
+                    0,
+                    0,
+                    0, 0, 0, 0);
 
             if (close) {
                 this.image.close();

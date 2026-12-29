@@ -24,7 +24,6 @@ import cc.cosmetica.core.api.texture.CosmeticaTextureProvider;
 import cc.cosmetica.core.render.model.BlockModel;
 import com.google.gson.JsonElement;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StrictJsonParser;
@@ -166,7 +165,7 @@ public class BlockModelManager {
 			model = new CosmeticaModel(textureLocation);
 
 			// create texture
-			AbstractTexture texture = new CosmeticaTexture.Builder(textureUrl, FALLBACK_TEXTURE)
+			CosmeticaTexture texture = new CosmeticaTexture.Builder(textureUrl, FALLBACK_TEXTURE)
 					.frames(frames, ticksPerFrame)
 					.cached(cacheFile)
 					.onLoad(image -> {
@@ -185,7 +184,7 @@ public class BlockModelManager {
 			// upload texture
 			Minecraft.getInstance().execute(() -> {
 				Logging.getInstance().debug(LoggingCategory.ASSETS, "Registering texture {} for cosmetic {}", textureId, modelId);
-				Minecraft.getInstance().getTextureManager().register(textureLocation, texture);
+				Minecraft.getInstance().getTextureManager().registerProvider(textureLocation, new CosmeticaTextureProvider(texture));
 			});
 
 			// load model
