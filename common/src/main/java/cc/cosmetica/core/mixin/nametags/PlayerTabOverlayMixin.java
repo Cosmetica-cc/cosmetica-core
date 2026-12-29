@@ -47,7 +47,7 @@ import java.util.Optional;
 @Mixin(PlayerTabOverlay.class)
 public class PlayerTabOverlayMixin {
 	/// MODIFYING WIDTH ///
-	@Inject(method = "extractRenderState",
+	@Inject(method = "extractContents",
 			at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;")
 	)
 	private void capturePlayerInfo(GuiGraphicsExtractor guiGraphics, int i, Scoreboard scoreboard, Objective objective, CallbackInfo ci, @Local PlayerInfo playerInfo) {
@@ -57,7 +57,7 @@ public class PlayerTabOverlayMixin {
 	@Unique
 	private PlayerInfo cosmeticacore$tempPassInfo;
 
-	@Redirect(method = "extractRenderState",
+	@Redirect(method = "extractContents",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I", ordinal=0))
 	private int addIconToWidth(Font instance, FormattedText arg) {
 		Level level = Minecraft.getInstance().level;
@@ -87,7 +87,7 @@ public class PlayerTabOverlayMixin {
 
 	/// RENDERING ICON ///
 
-	@Inject(method = "extractRenderState",
+	@Inject(method = "extractContents",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V")
 	)
 	private void beforeRenderName(GuiGraphicsExtractor guiGraphics, int i, Scoreboard scoreboard, Objective objective, CallbackInfo ci,
