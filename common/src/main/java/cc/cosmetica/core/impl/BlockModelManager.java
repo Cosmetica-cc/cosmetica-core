@@ -20,10 +20,11 @@ import cc.cosmetica.core.CosmeticaCoreExpectPlatform;
 import cc.cosmetica.core.api.CachedImage;
 import cc.cosmetica.core.api.CosmeticaModel;
 import cc.cosmetica.core.api.texture.CosmeticaTexture;
-import cc.cosmetica.core.api.texture.CosmeticaTextureProvider;
 import cc.cosmetica.core.render.model.BlockModel;
 import com.google.gson.JsonElement;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StrictJsonParser;
@@ -39,6 +40,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -46,9 +48,21 @@ import java.util.stream.Collectors;
  * Renderer and manager for baked block/item models.
  */
 public class BlockModelManager {
+	private record ModelIdPair(String modelId, String textureId) {
+	}
+
+	/**
+	 * Get the location the model's texture is registered at.
+	 * @param id the model id, including any prefix used.
+	 * @return the location of the model's texture.
+	 */
+	public static Identifier getLocation(String id) {
+		return Identifier.fromNamespaceAndPath("cosmetica-core", pathify(id));
+	}
+
 	// Cache
-	private static final WeakCache<CosmeticaModel> MODEL_CACHE = new WeakCache<>();
-	private static final WeakCache<CachedImage> IMAGE_CACHE = new WeakCache<>();
+	private static final WeakCache<ModelIdPair, CosmeticaModel> MODEL_CACHE = new WeakCache<>(id -> getLocation(id.textureId));
+	private static final WeakCache<String, CachedImage> IMAGE_CACHE = new WeakCache<>(BlockModelManager::getLocation);
 
 	private static final Path CACHE_DIRECTORY;
 	public static final Identifier FALLBACK_TEXTURE = Identifier.fromNamespaceAndPath("cosmetica-core", "icon.png");
@@ -154,7 +168,8 @@ public class BlockModelManager {
 	 */
 	public static CosmeticaModel getOrCreateModel(String modelId, String textureId, Supplier<CompletableFuture<String>> jsonSource,
 												  String textureUrl, int ticksPerFrame, int frames) {
-		CosmeticaModel model = MODEL_CACHE.get(modelId);
+		ModelIdPair cacheKey = new ModelIdPair(modelId, textureId);
+		CosmeticaModel model = MODEL_CACHE.get(cacheKey);
 
 		// if the model doesn't exist or has expired, generate a new one
 		if (model == null) {
@@ -170,7 +185,7 @@ public class BlockModelManager {
 					.cached(cacheFile)
 					.onLoad(image -> {
 						// don't store a reference to the CosmeticaModel or it will prevent GC
-						CosmeticaModel _model = MODEL_CACHE.get(modelId);
+						CosmeticaModel _model = MODEL_CACHE.get(cacheKey);
 
 						if (_model != null) {
 							Logging.getInstance().debug(LoggingCategory.ASSETS, "Texture loaded for {} ({})", modelId, textureId);
@@ -184,13 +199,13 @@ public class BlockModelManager {
 			// upload texture
 			Minecraft.getInstance().execute(() -> {
 				Logging.getInstance().debug(LoggingCategory.ASSETS, "Registering texture {} for cosmetic {}", textureId, modelId);
-				Minecraft.getInstance().getTextureManager().registerProvider(textureLocation, new CosmeticaTextureProvider(texture));
+				Minecraft.getInstance().getTextureManager().registerProvider(textureLocation, new ExternalTextureProvider(texture, (i, path) -> {}));
 			});
 
 			// load model
 			final CosmeticaModel lambdaHack = model;
 			// store in cache
-			MODEL_CACHE.cacheWeakly(modelId, model);
+			MODEL_CACHE.cacheWeakly(cacheKey, model);
 
 			// Load model from JSON source
 			jsonSource.get()
@@ -218,7 +233,7 @@ public class BlockModelManager {
 					})
 					.thenAccept(success -> {
 						if (!success) {
-							MODEL_CACHE.revoke(modelId, lambdaHack);
+							MODEL_CACHE.revoke(cacheKey, lambdaHack);
 						}
 					});
 		}
@@ -262,7 +277,7 @@ public class BlockModelManager {
 						}
 					})
 					.build();
-			TextureProvider<?,?> provider = new CosmeticaTextureProvider(texture);
+			TextureProvider<?,?> provider = new ExternalTextureProvider(texture, (i, path) -> {});
 
 			// store in cache (do now!)
 			IMAGE_CACHE.cacheWeakly(id, image);
@@ -332,15 +347,6 @@ public class BlockModelManager {
 	}
 
 	/**
-	 * Get the location the model's texture is registered at.
-	 * @param id the model id, including any prefix used.
-	 * @return the location of the model's texture.
-	 */
-	public static Identifier getLocation(String id) {
-		return Identifier.fromNamespaceAndPath("cosmetica-core", pathify(id));
-	}
-
-	/**
 	 * Take an id that can contain base64 characters and spit out text that is allowed in ResourceLocation pathnames.
 	 * @param id the id to pathify.
 	 * @return the resulting string.
@@ -367,17 +373,23 @@ public class BlockModelManager {
 	}
 
 	// caches
-	private static class WeakCache<T> {
-		private int gcIndex = 0;
-		private final List<String> cachedIds = new ArrayList<>();
-		private final Map<String, WeakReference<T>> cache = new HashMap<>();
+	private static class WeakCache<K, T> {
+		public WeakCache(Function<K, Identifier> textureLocationGetter) {
+			this.textureLocationGetter = textureLocationGetter;
+		}
 
-		T get(String id) {
+		private final Function<K, Identifier> textureLocationGetter;
+
+		private int gcIndex = 0;
+		private final List<K> cachedIds = new ArrayList<>();
+		private final Map<K, WeakReference<T>> cache = new HashMap<>();
+
+		T get(K id) {
 			WeakReference<T> ref = cache.get(id);
 			return ref == null ? null : ref.get();
 		}
 
-		synchronized void cacheWeakly(String id, T t) {
+		synchronized void cacheWeakly(K id, T t) {
 			if (id == null)
 				throw new IllegalArgumentException("Cannot store ID null");
 			if (t == null)
@@ -390,7 +402,7 @@ public class BlockModelManager {
 			cache.put(id, new WeakReference<>(t));
 		}
 
-		synchronized void revoke(String id, T t) {
+		synchronized void revoke(K id, T t) {
 			if (id == null)
 				throw new IllegalArgumentException("Cannot revoke a null id");
 			if (t == null)
@@ -414,7 +426,7 @@ public class BlockModelManager {
 		synchronized void gc() {
 			if (cachedIds.isEmpty()) return;
 
-			String id = cachedIds.get(gcIndex);
+			K id = cachedIds.get(gcIndex);
 
 			if (id == null)
 				throw new IllegalStateException("Fetched cached ID but it was null");
@@ -427,8 +439,13 @@ public class BlockModelManager {
 				Logging.getInstance().debug(LoggingCategory.GARBAGE_COLLECTOR, "Cosmetica GC: removing {}", id);
 
 				// free the texture
-				Identifier textureLocation = getLocation(id);
+				Identifier textureLocation = this.textureLocationGetter.apply(id);
+				TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(textureLocation);
+				Logging.getInstance().debug(LoggingCategory.ASSETS, "HANDLE {} LOC {}", handle, textureLocation);
 				Minecraft.getInstance().getTextureManager().release(textureLocation);
+				if (handle instanceof CosmeticaTexture ct) {
+					ct.close();
+				}
 			} else {
 				gcIndex++; // check the next one.
 				// not necessary if removed as the next item shifts back

@@ -58,6 +58,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class CosmeticaTexture implements TextureHandle {
     private CosmeticaTexture(File file, String url, Identifier loadingTexture, @Nullable Identifier errorTexture,
@@ -287,7 +288,8 @@ public class CosmeticaTexture implements TextureHandle {
         return false;
     }
 
-    private void firstUpload(NativeImage image, boolean trueImage, int nextFrames, int nextFrameInc) {
+    void firstUpload(NativeImage image, boolean trueImage, int nextFrames, int nextFrameInc) {
+        Logging.getInstance().debug(LoggingCategory.ASSETS, "Texture First Upload {}", this.url);
         GpuDevice gpuDevice = RenderSystem.getDevice();
 
         this.image = null; // sanity check for next few lines, don't use this.image until after frame generation.
@@ -619,11 +621,17 @@ public class CosmeticaTexture implements TextureHandle {
                          int frames, int ticksPerFrame, Consumer<NativeImage> onLoad, int tilesheetAnimInc, int heightDivider) throws IllegalArgumentException {
             super(file, url, loadingTexture, errorTexture, frames, ticksPerFrame, onLoad, heightDivider);
             this.tilesheetIncrement = tilesheetAnimInc;
+        }
+
+        @Override
+        void firstUpload(NativeImage image, boolean trueImage, int nextFrames, int nextFrameInc) {
+            super.firstUpload(image, trueImage, nextFrames, nextFrameInc);
             LifetimeResources.addTickingTexture(this);
         }
 
         @Override
         public void close() {
+            super.close();
             LifetimeResources.removeTickingTexture(this);
         }
     }
@@ -773,7 +781,7 @@ public class CosmeticaTexture implements TextureHandle {
         }
 
         /**
-         * Constructs and returns an {@link CosmeticaTexture} instance with the configured parameters.
+         * Constructs and returns a {@link CosmeticaTexture} instance with the configured parameters.
          * @return An {@link CosmeticaTexture} instance.
          */
         public CosmeticaTexture build() {

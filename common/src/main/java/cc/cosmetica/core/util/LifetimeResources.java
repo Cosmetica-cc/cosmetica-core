@@ -66,6 +66,10 @@ public class LifetimeResources {
         return registerExecutor(service);
     }
 
+    /**
+     * Add this texture as a ticking texture. This will only have an effect if it is not already added.
+     * @param texture the texture to add as a ticking texture.
+     */
     public static void addTickingTexture(CosmeticaTexture texture) {
         TICKING_TEXTURES.add(texture);
     }
