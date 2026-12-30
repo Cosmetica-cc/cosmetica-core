@@ -23,6 +23,7 @@ Cosmetica Core can be included from the Cosmetica Maven. Check the maven website
 | 26.1      | 2.1.13-26.1*    | fabric, neoforge |
 | 26.2      | 2.1.13-26.2*    | fabric, neoforge |
 | 26.3      | 2.1.13-26.3*    | fabric, neoforge |
+| 26.4.1    | 2.1.15          | fabric, neoforge |
 
 *2.1.15-... on neoforge
 
