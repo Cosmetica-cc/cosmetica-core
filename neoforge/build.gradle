@@ -73,6 +73,14 @@ shadowJar {
     exclude 'javax/annotation/**'
     exclude 'org/apache/commons/**'
 
+    // this is causing downstream buildscript issues due to duplicate files from every jar
+    append 'META-INF/LICENSE'
+    append 'META-INF/LICENSE.txt'
+    append 'META-INF/LICENSE.md'
+    append 'META-INF/NOTICE'
+    append 'META-INF/NOTICE.md'
+    append 'META-INF/DEPENDENCIES'
+
     relocate 'javax.activation', 'cc.cosmetica.include.javax.activation'
     relocate 'javax.xml', 'cc.cosmetica.include.javax.xml'
 
